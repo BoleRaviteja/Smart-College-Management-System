@@ -2,6 +2,7 @@ package com.college;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,9 @@ public class CollegeController {
 
     @Value("${node.api.url}")
     private String nodeUrl;
+
+    @Value("${internal.service.secret:development-internal-service-secret}")
+    private String internalSecret;
 
     @GetMapping("/api/health")
     public Map<String, Object> health() {
@@ -45,7 +49,8 @@ public class CollegeController {
                 || String.valueOf(body.get("email")).isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "name, department and email are required"));
         }
-        return rest.postForEntity(nodeUrl + "/api/shared/faculty", body, Object.class);
+        HttpEntity<Map<String, Object>> requestEntity = sharedEntity(body);
+        return rest.postForEntity(nodeUrl + "/api/shared/faculty", requestEntity, Object.class);
     }
 
     @PutMapping("/api/faculty/{id}")
@@ -58,21 +63,20 @@ public class CollegeController {
         if (found == null) {
             return ResponseEntity.status(404).body(Map.of("error", "Faculty not found"));
         }
+        HttpEntity<Map<String, Object>> requestEntity = sharedEntity(body);
         ResponseEntity<Object> response = rest.exchange(
                 nodeUrl + "/api/shared/faculty/" + id,
                 HttpMethod.PUT,
-                new HttpEntity<>(body),
+                requestEntity,
                 Object.class);
         return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
     }
 
     @DeleteMapping("/api/faculty/{id}")
-    public ResponseEntity<Object> deleteFaculty(@PathVariable String id) {
-        ResponseEntity<Object> response = rest.exchange(
-                nodeUrl + "/api/shared/faculty/" + id,
-                HttpMethod.DELETE,
-                null,
-                Object.class);
+    public ResponseEntity<Void> deleteFaculty(@PathVariable String id) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Internal-Service-Key", internalSecret);
+        ResponseEntity<Object> response = rest.exchange(nodeUrl + "/api/shared/faculty/" + id, HttpMethod.DELETE, new HttpEntity<>(headers), Object.class);
         return ResponseEntity.status(response.getStatusCode()).build();
     }
 
@@ -86,7 +90,8 @@ public class CollegeController {
         if (!body.containsKey("name") || String.valueOf(body.get("name")).isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Department name is required"));
         }
-        return rest.postForEntity(nodeUrl + "/api/shared/departments", body, Object.class);
+        HttpEntity<Map<String, Object>> requestEntity = sharedEntity(body);
+        return rest.postForEntity(nodeUrl + "/api/shared/departments", requestEntity, Object.class);
     }
 
     @GetMapping("/api/courses")
@@ -112,7 +117,8 @@ public class CollegeController {
                 || !body.containsKey("credits") || String.valueOf(body.get("name")).isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "code, name, department and credits are required"));
         }
-        return rest.postForEntity(nodeUrl + "/api/shared/courses", body, Object.class);
+        HttpEntity<Map<String, Object>> requestEntity = sharedEntity(body);
+        return rest.postForEntity(nodeUrl + "/api/shared/courses", requestEntity, Object.class);
     }
 
     @PutMapping("/api/courses/{id}")
@@ -125,22 +131,27 @@ public class CollegeController {
         if (found == null) {
             return ResponseEntity.status(404).body(Map.of("error", "Course not found"));
         }
+        HttpEntity<Map<String, Object>> requestEntity = sharedEntity(body);
         ResponseEntity<Object> response = rest.exchange(
                 nodeUrl + "/api/shared/courses/" + id,
                 HttpMethod.PUT,
-                new HttpEntity<>(body),
+                requestEntity,
                 Object.class);
         return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
     }
 
     @DeleteMapping("/api/courses/{id}")
-    public ResponseEntity<Object> deleteCourse(@PathVariable String id) {
-        ResponseEntity<Object> response = rest.exchange(
-                nodeUrl + "/api/shared/courses/" + id,
-                HttpMethod.DELETE,
-                null,
-                Object.class);
+    public ResponseEntity<Void> deleteCourse(@PathVariable String id) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Internal-Service-Key", internalSecret);
+        ResponseEntity<Object> response = rest.exchange(nodeUrl + "/api/shared/courses/" + id, HttpMethod.DELETE, new HttpEntity<>(headers), Object.class);
         return ResponseEntity.status(response.getStatusCode()).build();
+    }
+
+    private HttpEntity<Map<String, Object>> sharedEntity(Map<String, Object> body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Internal-Service-Key", internalSecret);
+        return new HttpEntity<>(body, headers);
     }
 
     @ExceptionHandler(Exception.class)

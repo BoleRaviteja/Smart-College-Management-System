@@ -2,51 +2,51 @@ from flask import Flask, jsonify, request
 import requests, os
 app=Flask(__name__)
 NODE=os.getenv('NODE_API_URL','http://localhost:3000')
-ATTENDANCE_CACHE={}
-ATTENDANCE_DELETED=set()
+INTERNAL_SERVICE_SECRET=os.getenv('INTERNAL_SERVICE_SECRET','development-internal-service-secret')
+INTERNAL_HEADERS={'X-Internal-Service-Key':INTERNAL_SERVICE_SECRET}
+ATTENDANCE_SUBJECTS={'Computer Science','Engineering','Business'}
 def node_get(path):
     r=requests.get(NODE+path,timeout=5); r.raise_for_status(); return r.json()
 def node_post(path,payload):
-    r=requests.post(NODE+path,json=payload,timeout=5); r.raise_for_status(); return r.json()
+    r=requests.post(NODE+path,json=payload,headers=INTERNAL_HEADERS,timeout=5); r.raise_for_status(); return r.json()
 @app.get('/api/health')
 def health(): return jsonify(status='ok',service='flask-service')
 @app.get('/api/attendance')
 def attendance_with_edits():
     try:
-        students=node_get('/api/shared/students')
-        for s in students:
-            sid=s['id']; key=f'A-{sid}'
-            if key not in ATTENDANCE_CACHE and key not in ATTENDANCE_DELETED:
-                percent=90 if sid.endswith('1') else 88
-                ATTENDANCE_CACHE[key]={'id':key,'studentId':sid,'subject':'Overall','totalClasses':40,'presentClasses':round(40*percent/100),'percentage':percent}
-        return jsonify([v for k,v in ATTENDANCE_CACHE.items() if k not in ATTENDANCE_DELETED])
+        return jsonify(node_get('/api/shared/attendance'))
     except requests.RequestException:
         return jsonify(error='Node API unavailable'),503
 @app.get('/api/attendance/<student_id>')
 def student_attendance(student_id):
-    students=node_get('/api/shared/students')
-    if not any(s['id']==student_id for s in students): return jsonify(error='Student not found'),404
-    return jsonify([{'studentId':student_id,'subject':'Overall','totalClasses':40,'presentClasses':36,'percentage':90}])
+    records=node_get('/api/shared/attendance')
+    matches=[r for r in records if r.get('studentId')==student_id]
+    if not matches:return jsonify(error='Attendance not found'),404
+    return jsonify(matches)
 @app.post('/api/attendance')
 def mark_attendance_cache():
     b=request.get_json(silent=True) or {}
     missing=[k for k in ('studentId','subject','totalClasses','presentClasses') if k not in b]
     if missing:return jsonify(error='Missing fields',fields=missing),400
     try:
-        total=int(b['totalClasses']); present=int(b['presentClasses'])
+        total=int(b['totalClasses']);present=int(b['presentClasses'])
         if total<=0 or present<0 or present>total:return jsonify(error='Invalid attendance values'),400
     except (TypeError,ValueError):return jsonify(error='Attendance values must be numbers'),400
-    record={**b,'percentage':round(present/total*100)}
+    if b.get('subject') and b.get('subject') not in ATTENDANCE_SUBJECTS:return jsonify(error='Subject must be Computer Science, Engineering, or Business'),400
+    record={**b,'totalClasses':total,'presentClasses':present,'percentage':round(present/total*100)}
     try:
-        saved=node_post('/api/shared/attendance',record)
-        key=saved.get('id',f"A-{b['studentId']}"); ATTENDANCE_DELETED.discard(key); ATTENDANCE_CACHE[key]=saved
-        return jsonify(saved),201
-    except requests.RequestException:return jsonify(error='Could not persist attendance'),503
+        return jsonify(node_post('/api/shared/attendance',record)),201
+    except requests.RequestException:
+        return jsonify(error='Could not persist attendance'),503
 @app.get('/api/attendance/report/<student_id>')
 def attendance_report(student_id):
-    records=node_get('/api/shared/students')
-    if not any(s['id']==student_id for s in records):return jsonify(error='Student not found'),404
-    return jsonify(studentId=student_id,percentage=90,status='Good standing')
+    records=node_get('/api/shared/attendance')
+    matches=[r for r in records if r.get('studentId')==student_id]
+    if not matches:return jsonify(error='Attendance not found'),404
+    total=sum(int(r.get('totalClasses',0)) for r in matches)
+    present=sum(int(r.get('presentClasses',0)) for r in matches)
+    percentage=round(present/total*100) if total>0 else 0
+    return jsonify(studentId=student_id,percentage=percentage,status='Good standing' if percentage>=75 else 'Needs improvement')
 @app.get('/api/results')
 def results():
     try:return jsonify(node_get('/api/shared/results'))
@@ -72,30 +72,35 @@ def submit_results():
 def update_attendance(record_id):
     b=request.get_json(silent=True) or {}
     try:
-        r=requests.put(NODE+'/api/shared/attendance/'+record_id,json=b,timeout=5); r.raise_for_status(); 
-        ATTENDANCE_CACHE[record_id]=r.json()
+        r=requests.put(NODE+'/api/shared/attendance/'+record_id,json=b,timeout=5,headers=INTERNAL_HEADERS)
+        r.raise_for_status()
         return jsonify(r.json())
-    except requests.RequestException:return jsonify(error='Could not update attendance'),503
+    except requests.HTTPError:
+        try:return jsonify(r.json()),r.status_code
+        except Exception:return jsonify(error='Could not update attendance'),r.status_code
+    except requests.RequestException:
+        return jsonify(error='Could not update attendance'),503
 @app.delete('/api/attendance/<record_id>')
 def delete_attendance(record_id):
     try:
-        r=requests.delete(NODE+'/api/shared/attendance/'+record_id,timeout=5); r.raise_for_status()
-        ATTENDANCE_CACHE.pop(record_id,None); ATTENDANCE_DELETED.add(record_id)
+        r=requests.delete(NODE+'/api/shared/attendance/'+record_id,timeout=5,headers=INTERNAL_HEADERS)
+        r.raise_for_status()
         return '',204
-    except requests.RequestException:return jsonify(error='Could not delete attendance'),503
+    except requests.RequestException:
+        return jsonify(error='Could not delete attendance'),503
 @app.put('/api/results/<record_id>')
 def update_result(record_id):
     b=request.get_json(silent=True) or {}
     try:
         marks=float(b.get('marks',0)); grade='A+' if marks>=90 else 'A' if marks>=80 else 'B' if marks>=70 else 'C' if marks>=60 else 'D' if marks>=50 else 'F'
         b={**b,'grade':grade}
-        r=requests.put(NODE+'/api/shared/results/'+record_id,json=b,timeout=5); r.raise_for_status(); return jsonify(r.json())
+        r=requests.put(NODE+'/api/shared/results/'+record_id,json=b,timeout=5,headers=INTERNAL_HEADERS); r.raise_for_status(); return jsonify(r.json())
     except (TypeError,ValueError):return jsonify(error='Marks must be numeric'),400
     except requests.RequestException:return jsonify(error='Could not update result'),503
 @app.delete('/api/results/<record_id>')
 def delete_result(record_id):
     try:
-        r=requests.delete(NODE+'/api/shared/results/'+record_id,timeout=5); r.raise_for_status(); return '',204
+        r=requests.delete(NODE+'/api/shared/results/'+record_id,timeout=5,headers=INTERNAL_HEADERS); r.raise_for_status(); return '',204
     except requests.RequestException:return jsonify(error='Could not delete result'),503
 @app.errorhandler(404)
 def not_found(e):return jsonify(error='Endpoint not found'),404

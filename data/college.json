@@ -5,47 +5,25 @@
       "name": "System Administrator",
       "email": "admin@northbridge.edu",
       "role": "admin",
-      "password": "$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi"
+      "password": "$2a$10$S9cc2oMEID5lri03hZQ1XOPL2pUeuzA1a05toYW6JftxZYCZWnc7O"
     },
     {
       "id": "U2",
-      "name": "Dr. Maya Rao",
+      "name": "faculty",
       "email": "faculty@northbridge.edu",
       "role": "faculty",
-      "password": "$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi"
+      "password": "$2a$10$CH3isfiA7yP1tk04LRTkW.79M8300FpcEOFgUFQ/JZPsZqSkZu17C"
     },
     {
       "id": "U3",
-      "name": "Aarav Sharma",
+      "name": "student",
       "email": "student@northbridge.edu",
       "role": "student",
-      "password": "$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi"
+      "password": "$2a$10$DY4AD93EM2wU5ZsTmP1Rd.r6ZEnZmkRzaR.lA9PAM5vsNSW0blmhS",
+      "studentId": "ST663374"
     }
   ],
-  "students": [
-    {
-      "id": "ST003",
-      "rollNo": "BU-2401",
-      "name": "Ishaan Malik",
-      "department": "Business",
-      "email": "ishaan.m@example.edu",
-      "phone": "555-0103"
-    },
-    {
-      "id": "ST703628",
-      "rollNo": "CS-2499",
-      "name": "Verification Student",
-      "department": "Computer Science",
-      "email": "verify@example.edu"
-    },
-    {
-      "id": "ST223733",
-      "rollNo": "4511515",
-      "name": "dcjd chj ",
-      "department": "dsnjncksd",
-      "email": "ajbadh@gmail.com"
-    }
-  ],
+  "students": [],
   "placements": [
     {
       "id": "P1",
@@ -62,107 +40,9 @@
       "status": "Open"
     }
   ],
-  "attendance": [
-    {
-      "id": "A1",
-      "studentId": "ST001",
-      "subject": "Overall",
-      "totalClasses": 20,
-      "presentClasses": 15,
-      "percentage": 75
-    },
-    {
-      "id": "A2",
-      "studentId": "ST002",
-      "subject": "Data Structures",
-      "totalClasses": 40,
-      "presentClasses": 38,
-      "percentage": 95
-    },
-    {
-      "id": "A1797597583200",
-      "studentId": "ST001",
-      "subject": "Verification Test",
-      "totalClasses": 20,
-      "presentClasses": 18,
-      "percentage": 90
-    },
-    {
-      "id": "A1797597685728",
-      "studentId": "ST001",
-      "subject": "Browser Test",
-      "totalClasses": 20,
-      "presentClasses": 18,
-      "percentage": 90
-    },
-    {
-      "id": "A1797597786282",
-      "studentId": "asd",
-      "subject": "asdf",
-      "totalClasses": 2,
-      "presentClasses": 1,
-      "percentage": 50
-    },
-    {
-      "id": "A1797598562610",
-      "studentId": "7854",
-      "subject": "jkjhb",
-      "totalClasses": 3,
-      "presentClasses": 1,
-      "percentage": 33
-    },
-    {
-      "id": "A1797601258535",
-      "studentId": "wqknxkwq",
-      "subject": "cenknwek",
-      "totalClasses": 8,
-      "presentClasses": 4,
-      "percentage": 50
-    }
-  ],
-  "results": [
-    {
-      "id": "R1",
-      "studentId": "ST001",
-      "subject": "Data Structures",
-      "marks": 75,
-      "grade": "B"
-    },
-    {
-      "id": "R2",
-      "studentId": "ST002",
-      "subject": "Data Structures",
-      "marks": 92,
-      "grade": "A+"
-    },
-    {
-      "id": "R1797601142229",
-      "studentId": "cknkenwk",
-      "subject": "ecjjenj",
-      "marks": 59,
-      "grade": "D"
-    }
-  ],
-  "faculty": [
-    {
-      "id": "FC001",
-      "name": "Dr. Maya Rao",
-      "department": "Computer Science",
-      "email": "maya.rao@example.edu"
-    },
-    {
-      "id": "FC002",
-      "name": "Prof. Daniel Kim",
-      "department": "Engineering",
-      "email": "daniel.k@example.edu"
-    },
-    {
-      "id": "FC1797597583708",
-      "name": "Test Faculty",
-      "department": "Engineering",
-      "email": "test.faculty@example.edu"
-    }
-  ],
+  "attendance": [],
+  "results": [],
+  "faculty": [],
   "departments": [
     {
       "id": "DP1",
@@ -180,20 +60,5 @@
       "head": "Dr. Leena Thomas"
     }
   ],
-  "courses": [
-    {
-      "id": "CR1",
-      "code": "CS201",
-      "name": "Data Structures",
-      "department": "Computer Science",
-      "credits": 4
-    },
-    {
-      "id": "CR2",
-      "code": "EN101",
-      "name": "Engineering Mathematics",
-      "department": "Engineering",
-      "credits": 3
-    }
-  ]
+  "courses": []
 }
